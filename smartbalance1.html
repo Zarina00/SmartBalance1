@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="kk" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SmartBalance" />
+  <title>SmartBalance — Жеке қаржы мен тамақ шығындарын басқару</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0F172A',
+            skytech: '#0EA5E9',
+            emeraldgrowth: '#10B981',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top);
+      --sab: env(safe-area-inset-bottom);
+      --sal: env(safe-area-inset-left);
+      --sar: env(safe-area-inset-right);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      padding-top: var(--sat);
+      padding-bottom: calc(4.5rem + var(--sab));
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (min-width: 1024px) {
+      body { padding-bottom: 1.5rem; }
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Prevents iOS Safari auto-zoom */
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+    .dark .glass {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- LANDING / AUTH VIEW -->
+  <div id="landing-view" class="min-h-screen flex flex-col justify-between">
+    <header class="w-full max-w-6xl mx-auto px-4 py-5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-navy via-skytech to-emeraldgrowth flex items-center justify-center text-white font-bold text-lg shadow-lg">SB</div>
+        <span class="font-bold text-xl tracking-tight text-navy dark:text-white">SmartBalance</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="lang-select-landing" onchange="setLang(this.value)" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium">
+          <option value="kk">ҚАЗ</option>
+          <option value="ru">РУС</option>
+          <option value="en">ENG</option>
+        </select>
+        <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900" title="Тақырып">🌓</button>
+        <button onclick="openAuthModal('login')" data-i18n="login" class="px-4 py-2 rounded-xl text-sm font-semibold text-navy dark:text-skytech hover:bg-slate-100 dark:hover:bg-slate-900">Жүйеге кіру</button>
+        <button onclick="openAuthModal('register')" data-i18n="register" class="px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-navy to-skytech text-white shadow">Тіркелу</button>
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-10 text-center fade-in">
+      <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-skytech/10 text-skytech mb-5">
+        ✨ FinTech • Жеке қаржы • SmartBalance AI
+      </span>
+      <h1 data-i18n="heroTitle" class="text-3xl sm:text-5xl font-extrabold tracking-tight text-navy dark:text-white leading-tight max-w-3xl mx-auto">
+        Жеке қаржы мен тамақ шығындарын басқарудың интеллектуалды веб-платформасы
+      </h1>
+      <p data-i18n="heroDesc" class="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+        Кірістер мен шығындарды бақылаңыз, азық-түлік бюджетін жоспарлаңыз, 12 айлық аналитиканы қараңыз және SmartBalance AI көмекшісімен қаржылық мақсаттарыңызға жетіңіз.
+      </p>
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <button onclick="openAuthModal('register')" data-i18n="startBtn" class="px-7 py-3.5 rounded-2xl font-bold text-white bg-gradient-to-r from-navy via-skytech to-emeraldgrowth shadow-lg hover:opacity-95 transition">
+          Бастау
+        </button>
+        <button onclick="openAuthModal('register')" data-i18n="register" class="px-6 py-3.5 rounded-2xl font-semibold glass hover:bg-white dark:hover:bg-slate-900 transition">
+          Тіркелу
+        </button>
+        <button onclick="openAuthModal('login')" data-i18n="login" class="px-6 py-3.5 rounded-2xl font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-900 transition">
+          Жүйеге кіру
+        </button>
+      </div>
+
+      <div class="mt-14 grid grid-cols-1 sm:grid-cols-3 gap-5 text-left">
+        <div class="glass rounded-3xl p-6 shadow-sm">
+          <div class="w-11 h-11 rounded-2xl bg-skytech/15 text-skytech flex items-center justify-center text-xl mb-4">📊</div>
+          <h3 class="font-bold text-lg">12 айлық аналитика</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Әр айдың кірісі, шығысы, қалған бюджеті және жылдық қорытынды есептері автоматты есептеледі.</p>
+        </div>
+        <div class="glass rounded-3xl p-6 shadow-sm">
+          <div class="w-11 h-11 rounded-2xl bg-emeraldgrowth/15 text-emeraldgrowth flex items-center justify-center text-xl mb-4">🛒</div>
+          <h3 class="font-bold text-lg">Тамақ бюджеті</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Азық-түлік пен тамақтануға жұмсалатын күндік, апталық және айлық қаражатты бөлек бақылаңыз.</p>
+        </div>
+        <div class="glass rounded-3xl p-6 shadow-sm">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-xl mb-4">🤖</div>
+          <h3 class="font-bold text-lg">SmartBalance AI</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Қазақ тіліндегі ЖИ көмекші: шығынды мәтіннен немесе чек суретінен танып, үнемдеу жолын ұсынады.</p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="text-center text-xs text-slate-500 py-5">
+      SmartBalance — ақылды жоспар, тиімді шығын, жарқын болашақ!
+    </footer>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 relative fade-in">
+      <button onclick="closeAuthModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl">✕</button>
+
+      <!-- Register Form -->
+      <div id="auth-register-box">
+        <h2 class="text-2xl font-bold text-navy dark:text-white">Тіркелу</h2>
+        <p class="text-sm text-slate-500 mt-1">Жеке аккаунт ашып, қаржыңызды нөлден бастап жүйелі басқарыңыз.</p>
+        <div id="auth-error" class="hidden mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 text-xs"></div>
+        <form onsubmit="handleRegister(event)" class="mt-4 space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Аты-жөні</label>
+            <input id="reg-name" type="text" required placeholder="Мысалы: Зарина Қуанышбек" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Электрондық пошта</label>
+            <input id="reg-email" type="email" required placeholder="name@example.com" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Құпиясөз (кемі 6 таңба)</label>
+            <input id="reg-pass" type="password" minlength="6" required placeholder="••••••" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Құпиясөзді растау</label>
+            <input id="reg-pass2" type="password" minlength="6" required placeholder="••••••" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-gradient-to-r from-navy to-emeraldgrowth shadow-md hover:opacity-95 transition">
+            Тіркелу
+          </button>
+        </form>
+        <p class="text-center text-xs text-slate-500 mt-4">
+          Аккаунтыңыз бар ма? <button onclick="switchAuthTab('login')" class="text-skytech font-semibold hover:underline">Жүйеге кіру</button>
+        </p>
+      </div>
+
+      <!-- Login Form -->
+      <div id="auth-login-box" class="hidden">
+        <h2 class="text-2xl font-bold text-navy dark:text-white">Жүйеге кіру</h2>
+        <p class="text-sm text-slate-500 mt-1">Жеке қаржы кабинетіңізге кіріңіз.</p>
+        <div id="login-error" class="hidden mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 text-xs"></div>
+        <form onsubmit="handleLogin(event)" class="mt-4 space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Электрондық пошта</label>
+            <input id="login-email" type="email" required placeholder="name@example.com" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Құпиясөз</label>
+            <input id="login-pass" type="password" required placeholder="••••••" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="switchAuthTab('reset')" class="text-xs text-skytech hover:underline">Құпиясөзді ұмыттыңыз ба?</button>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-gradient-to-r from-navy to-skytech shadow-md hover:opacity-95 transition">
+            Жүйеге кіру
+          </button>
+        </form>
+        <p class="text-center text-xs text-slate-500 mt-4">
+          Аккаунт жоқ па? <button onclick="switchAuthTab('register')" class="text-emeraldgrowth font-semibold hover:underline">Тіркелу</button>
+        </p>
+      </div>
+
+      <!-- Password Reset Form -->
+      <div id="auth-reset-box" class="hidden">
+        <h2 class="text-2xl font-bold text-navy dark:text-white">Құпиясөзді қалпына келтіру</h2>
+        <p class="text-sm text-slate-500 mt-1">Аккаунт поштасын және жаңа құпиясөзді енгізіңіз.</p>
+        <div id="reset-msg" class="hidden mt-3 p-3 rounded-xl text-xs"></div>
+        <form onsubmit="handleResetPassword(event)" class="mt-4 space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Электрондық пошта</label>
+            <input id="reset-email" type="email" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Жаңа құпиясөз</label>
+            <input id="reset-pass" type="password" minlength="6" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-skytech shadow-md">Құпиясөзді жаңарту</button>
+        </form>
+        <p class="text-center text-xs text-slate-500 mt-4">
+          <button onclick="switchAuthTab('login')" class="text-skytech font-semibold hover:underline">← Кіру бетіне оралу</button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-view" class="hidden min-h-screen flex">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-30 bg-slate-950/50 hidden lg:hidden"></div>
+
+    <!-- Left Navigation Sidebar -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-68 bg-navy text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="p-5 flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-skytech to-emeraldgrowth flex items-center justify-center font-bold">SB</div>
+          <div>
+            <div class="font-bold text-base leading-none">SmartBalance</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">FinTech & AI</div>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 text-lg">✕</button>
+      </div>
+
+      <nav id="nav-menu" class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
+        <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">🏠 <span>Басты бет</span></button>
+        <button onclick="navigate('budgets')" data-nav="budgets" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">💼 <span>Менің қаржым</span></button>
+        <button onclick="navigate('incomes')" data-nav="incomes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">💰 <span>Кірістер</span></button>
+        <button onclick="navigate('expenses')" data-nav="expenses" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">🧾 <span>Шығындар</span></button>
+        <button onclick="navigate('history')" data-nav="history" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">📜 <span>Операциялар тарихы</span></button>
+        <button onclick="navigate('annual')" data-nav="annual" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">📅 <span>12 айлық аналитика</span></button>
+        <button onclick="navigate('food')" data-nav="food" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">🥗 <span>Тамақ бюджеті</span></button>
+        <button onclick="navigate('goals')" data-nav="goals" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">🎯 <span>Жинақ мақсаттары</span></button>
+        <button onclick="navigate('ai')" data-nav="ai" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">🤖 <span>SmartBalance AI</span></button>
+        <button onclick="navigate('notifications')" data-nav="notifications" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left justify-between">
+          <span class="flex items-center gap-3">🔔 <span>Хабарламалар</span></span>
+          <span id="notif-badge" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
+        </button>
+        <button onclick="navigate('reports')" data-nav="reports" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">📑 <span>Есептер</span></button>
+        <button onclick="navigate('profile')" data-nav="profile" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left">⚙️ <span>Профиль және баптаулар</span></button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-800">
+        <div class="text-xs text-slate-400 truncate" id="sidebar-user-name">Пайдаланушы</div>
+        <div class="text-[11px] text-slate-500 truncate" id="sidebar-user-email">email</div>
+        <button onclick="handleLogout()" class="mt-3 w-full py-2 rounded-xl bg-slate-800 hover:bg-rose-600/80 text-xs font-semibold transition">
+          Жүйеден шығу
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 glass border-b border-slate-200/70 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg">☰</button>
+          <h1 id="page-title" class="font-bold text-lg sm:text-xl text-navy dark:text-white truncate">Басты бет</h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="month" id="active-month" onchange="onMonthChange(this.value)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs sm:text-sm font-medium" />
+          <button onclick="openTxModal('income')" class="px-3 py-1.5 rounded-xl bg-emeraldgrowth text-white text-xs sm:text-sm font-semibold shadow-sm">+ Кіріс</button>
+          <button onclick="openTxModal('expense')" class="px-3 py-1.5 rounded-xl bg-skytech text-white text-xs sm:text-sm font-semibold shadow-sm">- Шығын</button>
+          <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">🌓</button>
+        </div>
+      </header>
+
+      <!-- Dynamic Section Container -->
+      <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6 fade-in"></main>
+    </div>
+
+    <!-- iPhone / Mobile Bottom Quick Navigation -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-slate-200 dark:border-slate-800 flex justify-around py-2 px-1" style="padding-bottom: calc(0.5rem + var(--sab));">
+      <button onclick="navigate('dashboard')" class="flex flex-col items-center text-[11px] font-medium text-slate-700 dark:text-slate-300">
+        <span class="text-lg">🏠</span><span>Басты</span>
+      </button>
+      <button onclick="navigate('food')" class="flex flex-col items-center text-[11px] font-medium text-slate-700 dark:text-slate-300">
+        <span class="text-lg">🥗</span><span>Тамақ</span>
+      </button>
+      <button onclick="openTxModal('expense')" class="flex flex-col items-center text-[11px] font-bold text-skytech">
+        <span class="text-lg">➕</span><span>Қосу</span>
+      </button>
+      <button onclick="navigate('annual')" class="flex flex-col items-center text-[11px] font-medium text-slate-700 dark:text-slate-300">
+        <span class="text-lg">📅</span><span>12 ай</span>
+      </button>
+      <button onclick="navigate('ai')" class="flex flex-col items-center text-[11px] font-medium text-emeraldgrowth">
+        <span class="text-lg">🤖</span><span>AI</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- TRANSACTION MODAL (INCOME / EXPENSE) -->
+  <div id="tx-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 relative fade-in">
+      <button onclick="closeTxModal()" class="absolute top-5 right-5 text-slate-400 text-xl">✕</button>
+      <h3 id="tx-modal-title" class="text-xl font-bold text-navy dark:text-white">Операция қосу</h3>
+      <form onsubmit="saveTransaction(event)" class="mt-4 space-y-3">
+        <input type="hidden" id="tx-id" />
+        <input type="hidden" id="tx-type" />
+        <div>
+          <label class="block text-xs font-semibold mb-1">Сома (₸)</label>
+          <input id="tx-amount" type="number" step="0.01" min="1" required placeholder="15000" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 font-bold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Күні</label>
+            <input id="tx-date" type="date" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Санат</label>
+            <select id="tx-category" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5"></select>
+          </div>
+        </div>
+        <div id="tx-expense-extra" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Төлем әдісі</label>
+            <select id="tx-method" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5">
+              <option value="Банк картасы">Банк картасы</option>
+              <option value="Kaspi QR / аударым">Kaspi QR / аударым</option>
+              <option value="Қолма-қол ақша">Қолма-қол ақша</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Дүкен / қызмет</label>
+            <input id="tx-merchant" type="text" placeholder="Мысалы: Magnum" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
+          </div>
+        </div>
+        <div id="tx-income-extra" class="hidden">
+          <label class="block text-xs font-semibold mb-1">Қайталану жиілігі</label>
+          <select id="tx-recurring" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5">
+            <option value="Бір реттік">Бір реттік</option>
+            <option value="Ай сайын">Ай сайын</option>
+            <option value="Апта сайын">Апта сайын</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Сипаттама / түсініктеме</label>
+          <input id="tx-note" type="text" placeholder="Қысқаша жазба" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-gradient-to-r from-navy to-skytech shadow-md">Сақтау</button>
+      </form>
+    </div>
+  </div>
+
+<script>
+// ==================== LOCAL ISOLATED MULTI-USER DATABASE ====================
+const DB_USERS_KEY = 'sb_users_v2';
+const DB_SESSION_KEY = 'sb_session_v2';
+
+const DEFAULT_INCOME_CATS = ['Жалақы', 'Қосымша табыс', 'Стипендия', 'Кәсіпкерлік', 'Сыйақы', 'Басқа кірістер'];
+const DEFAULT_EXPENSE_CATS = ['Азық-түлік', 'Кафе және мейрамхана', 'Көлік', 'Коммуналдық төлемдер', 'Киім', 'Денсаулық', 'Білім', 'Ойын-сауық', 'Байланыс және интернет', 'Үй шығындары', 'Басқа шығындар'];
+const MONTHS_KK = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
+
+let currentUser = null;
+let currentRoute = 'dashboard';
+let activeMonth = new Date().toISOString().slice(0, 7);
+let charts = {};
+
+function getUsers() {
+  return JSON.parse(localStorage.getItem(DB_USERS_KEY) || '{}');
+}
+function saveUsers(users) {
+  localStorage.setItem(DB_USERS_KEY, JSON.stringify(users));
+}
+function getUserDataKey(email) {
+  return 'sb_data_' + email.toLowerCase().trim();
+}
+function getUserData() {
+  if (!currentUser) return null;
+  const raw = localStorage.getItem(getUserDataKey(currentUser.email));
+  if (raw) return JSON.parse(raw);
+  const fresh = {
+    transactions: [],
+    incomeCategories: [...DEFAULT_INCOME_CATS],
+    expenseCategories: [...DEFAULT_EXPENSE_CATS],
+    budgets: {}, // { "2026-12": { "Азық-түлік": 60000 } }
+    goals: [],   // { id, title, target, saved, deadline }
+    notificationsEnabled: true,
+    readNotifications: [],
+    aiHistory: [
+      { role: 'ai', text: 'Сәлем! Мен SmartBalance AI көмекшісімін. Қаржылық деректеріңізді талдай аламын немесе «Бүгін дүкенге 8500 теңге жұмсадым» деп жазсаңыз, шығынды тіркеуге көмектесемін.' }
+    ]
+  };
+  saveUserData(fresh);
+  return fresh;
+}
+function saveUserData(data) {
+  if (!currentUser) return;
+  localStorage.setItem(getUserDataKey(currentUser.email), JSON.stringify(data));
+}
+
+function fmt(n) {
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(Math.round(n || 0)) + ' ₸';
+}
+
+// ==================== AUTHENTICATION ====================
+function openAuthModal(tab) {
+  document.getElementById('auth-modal').classList.remove('hidden');
+  switchAuthTab(tab);
+}
+function closeAuthModal() {
+  document.getElementById('auth-modal').classList.add('hidden');
+}
+function switchAuthTab(tab) {
+  ['register', 'login', 'reset'].forEach(t => {
+    document.getElementById('auth-' + t + '-box').classList.toggle('hidden', t !== tab);
+  });
+  document.getElementById('auth-error').classList.add('hidden');
+  document.getElementById('login-error').classList.add('hidden');
+}
+
+function handleRegister(e) {
+  e.preventDefault();
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pass = document.getElementById('reg-pass').value;
+  const pass2 = document.getElementById('reg-pass2').value;
+  const errEl = document.getElementById('auth-error');
+
+  if (pass !== pass2) {
+    errEl.textContent = 'Құпиясөздер сәйкес келмейді.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  const users = getUsers();
+  if (users[email]) {
+    errEl.textContent = 'Бұл электрондық пошта бұрын тіркелген.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  users[email] = { name, email, passHash: btoa(unescape(encodeURIComponent(pass))), createdAt: new Date().toISOString() };
+  saveUsers(users);
+  localStorage.setItem(DB_SESSION_KEY, email);
+  currentUser = users[email];
+  getUserData(); // Initialize clean 0 ₸ account
+  closeAuthModal();
+  enterApp();
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pass = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  const users = getUsers();
+  const user = users[email];
+
+  if (!user || user.passHash !== btoa(unescape(encodeURIComponent(pass)))) {
+    errEl.textContent = 'Электрондық пошта немесе құпиясөз қате.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  localStorage.setItem(DB_SESSION_KEY, email);
+  currentUser = user;
+  closeAuthModal();
+  enterApp();
+}
+
+function handleResetPassword(e) {
+  e.preventDefault();
+  const email = document.getElementById('reset-email').value.trim().toLowerCase();
+  const pass = document.getElementById('reset-pass').value;
+  const msg = document.getElementById('reset-msg');
+  const users = getUsers();
+  if (!users[email]) {
+    msg.className = 'mt-3 p-3 rounded-xl text-xs bg-rose-50 text-rose-600';
+    msg.textContent = 'Мұндай пошта табылмады.';
+    msg.classList.remove('hidden');
+    return;
+  }
+  users[email].passHash = btoa(unescape(encodeURIComponent(pass)));
+  saveUsers(users);
+  msg.className = 'mt-3 p-3 rounded-xl text-xs bg-emerald-50 text-emerald-700';
+  msg.textContent = 'Құпиясөз сәтті жаңартылды! Енді жүйеге кіре аласыз.';
+  msg.classList.remove('hidden');
+}
+
+function handleLogout() {
+  localStorage.removeItem(DB_SESSION_KEY);
+  currentUser = null;
+  document.getElementById('app-view').classList.add('hidden');
+  document.getElementById('landing-view').classList.remove('hidden');
+}
+
+function enterApp() {
+  document.getElementById('landing-view').classList.add('hidden');
+  document.getElementById('app-view').classList.remove('hidden');
+  document.getElementById('sidebar-user-name').textContent = currentUser.name;
+  document.getElementById('sidebar-user-email').textContent = currentUser.email;
+  document.getElementById('active-month').value = activeMonth;
+  navigate('dashboard');
+}
+
+// ==================== THEME & LANGUAGE ====================
+function toggleTheme() {
+  document.documentElement.classList.toggle('dark');
+  localStorage.setItem('sb_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+  if (currentUser) renderRoute();
+}
+const I18N = {
+  kk: { login: 'Жүйеге кіру', register: 'Тіркелу', startBtn: 'Бастау', heroTitle: 'Жеке қаржы мен тамақ шығындарын басқарудың интеллектуалды веб-платформасы', heroDesc: 'Кірістер мен шығындарды бақылаңыз, азық-түлік бюджетін жоспарлаңыз, 12 айлық аналитиканы қараңыз және SmartBalance AI көмекшісімен қаржылық мақсаттарыңызға жетіңіз.' },
+  ru: { login: 'Войти', register: 'Регистрация', startBtn: 'Начать', heroTitle: 'Интеллектуальная веб-платформа управления личными финансами и расходами на еду', heroDesc: 'Контролируйте доходы и расходы, планируйте продуктовый бюджет, изучайте аналитику за 12 месяцев и достигайте целей с SmartBalance AI.' },
+  en: { login: 'Log In', register: 'Sign Up', startBtn: 'Get Started', heroTitle: 'Intelligent Web Platform for Personal Finance & Food Expense Management', heroDesc: 'Track income and expenses, plan your food budget, explore 12-month analytics, and reach financial goals with SmartBalance AI.' }
+};
+function setLang(lang) {
+  const dict = I18N[lang] || I18N.kk;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) el.textContent = dict[key];
+  });
+}
+
+// ==================== NAVIGATION & CALCULATIONS ====================
+function toggleMobileSidebar(open) {
+  document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+  document.getElementById('sidebar-backdrop').classList.toggle('hidden', !open);
+}
+
+function onMonthChange(val) {
+  if (val) {
+    activeMonth = val;
+    renderRoute();
+  }
+}
+
+function navigate(route) {
+  currentRoute = route;
+  toggleMobileSidebar(false);
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const active = btn.getAttribute('data-nav') === route;
+    btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition ' +
+      (active ? 'bg-gradient-to-r from-skytech to-emeraldgrowth text-white font-semibold shadow' : 'text-slate-300 hover:bg-slate-800/70');
+  });
+  const titles = {
+    dashboard: 'Басты бет — Dashboard',
+    budgets: 'Менің қаржым және бюджет',
+    incomes: 'Кірістерді басқару',
+    expenses: 'Шығындарды басқару',
+    history: 'Операциялар тарихы',
+    annual: '12 айлық аналитика',
+    food: 'Тамақ бюджеті',
+    goals: 'Жинақ мақсаттары',
+    ai: 'SmartBalance AI Assistant',
+    notifications: 'Хабарламалар орталығы',
+    reports: 'Есептер мен экспорт',
+    profile: 'Профиль және баптаулар'
+  };
+  document.getElementById('page-title').textContent = titles[route] || 'SmartBalance';
+  renderRoute();
+}
+
+function computeStats(monthStr) {
+  const data = getUserData();
+  const txs = data.transactions;
+  const totalInc = txs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+  const totalExp = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+  const totalSaved = data.goals.reduce((s, g) => s + Number(g.saved || 0), 0);
+  const balance = totalInc - totalExp - totalSaved;
+
+  const monthTxs = txs.filter(t => t.date.startsWith(monthStr));
+  const mInc = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+  const mExp = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+
+  const foodCats = ['Азық-түлік', 'Кафе және мейрамхана'];
+  const mFood = monthTxs.filter(t => t.type === 'expense' && foodCats.includes(t.category)).reduce((s, t) => s + Number(t.amount), 0);
+
+  const mBudgets = data.budgets[monthStr] || {};
+  const totalBudget = Object.values(mBudgets).reduce((s, v) => s + Number(v || 0), 0);
+  const remainingBudget = totalBudget > 0 ? totalBudget - mExp : (mInc - mExp);
+
+  // Previous month comparison
+  const [y, m] = monthStr.split('-').map(Number);
+  const prevDate = new Date(y, m - 2, 1);
+  const prevStr = prevDate.toISOString().slice(0, 7);
+  const prevTxs = txs.filter(t => t.date.startsWith(prevStr));
+  const prevExp = prevTxs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+  const prevFood = prevTxs.filter(t => t.type === 'expense' && foodCats.includes(t.category)).reduce((s, t) => s + Number(t.amount), 0);
+
+  return { data, txs, monthTxs, totalInc, totalExp, totalSaved, balance, mInc, mExp, mFood, mBudgets, totalBudget, remainingBudget, prevExp, prevFood, prevStr };
+}
+
+function getSmartAlerts() {
+  const s = computeStats(activeMonth);
+  const alerts = [];
+  Object.entries(s.mBudgets).forEach(([cat, limit]) => {
+    if (limit <= 0) return;
+    const spent = s.monthTxs.filter(t => t.type === 'expense' && t.category === cat).reduce((a, b) => a + Number(b.amount), 0);
+    const pct = (spent / limit) * 100;
+    if (pct >= 100) {
+      alerts.push({ level: 'danger', text: `🚨 «${cat}» санаты бюджеттен асты (${Math.round(pct)}%: ${fmt(spent)} / ${fmt(limit)})` });
+    } else if (pct >= 80) {
+      alerts.push({ level: 'warn', text: `⚠️ «${cat}» санаты бюджеттің ${Math.round(pct)}%-ына жетті (${fmt(spent)} / ${fmt(limit)})` });
+    }
+  });
+  const badge = document.getElementById('notif-badge');
+  if (alerts.length > 0 && s.data.notificationsEnabled) {
+    badge.textContent = alerts.length;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+  return alerts;
+}
+
+// ==================== TRANSACTIONS MODAL ====================
+function openTxModal(type, editId = null) {
+  const data = getUserData();
+  document.getElementById('tx-modal').classList.remove('hidden');
+  document.getElementById('tx-type').value = type;
+  document.getElementById('tx-id').value = editId || '';
+  document.getElementById('tx-modal-title').textContent = editId
+    ? 'Операцияны өңдеу'
+    : (type === 'income' ? 'Кіріс қосу' : 'Шығын қосу');
+
+  document.getElementById('tx-expense-extra').classList.toggle('hidden', type !== 'expense');
+  document.getElementById('tx-income-extra').classList.toggle('hidden', type !== 'income');
+
+  const catSel = document.getElementById('tx-category');
+  const cats = type === 'income' ? data.incomeCategories : data.expenseCategories;
+  catSel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+
+  if (editId) {
+    const tx = data.transactions.find(t => t.id === editId);
+    if (tx) {
+      document.getElementById('tx-amount').value = tx.amount;
+      document.getElementById('tx-date').value = tx.date;
+      catSel.value = tx.category;
+      document.getElementById('tx-method').value = tx.method || 'Банк картасы';
+      document.getElementById('tx-merchant').value = tx.merchant || '';
+      document.getElementById('tx-recurring').value = tx.recurring || 'Бір реттік';
+      document.getElementById('tx-note').value = tx.note || '';
+    }
+  } else {
+    document.getElementById('tx-amount').value = '';
+    document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('tx-merchant').value = '';
+    document.getElementById('tx-note').value = '';
+  }
+}
+
+function closeTxModal() {
+  document.getElementById('tx-modal').classList.add('hidden');
+}
+
+function saveTransaction(e) {
+  e.preventDefault();
+  const data = getUserData();
+  const id = document.getElementById('tx-id').value;
+  const type = document.getElementById('tx-type').value;
+  const txObj = {
+    id: id || 'tx_' + Date.now(),
+    type,
+    amount: Number(document.getElementById('tx-amount').value),
+    date: document.getElementById('tx-date').value,
+    category: document.getElementById('tx-category').value,
+    method: type === 'expense' ? document.getElementById('tx-method').value : 'Аударым / Шот',
+    merchant: type === 'expense' ? document.getElementById('tx-merchant').value.trim() : '',
+    recurring: type === 'income' ? document.getElementById('tx-recurring').value : 'Бір реттік',
+    note: document.getElementById('tx-note').value.trim()
+  };
+
+  if (id) {
+    const idx = data.transactions.findIndex(t => t.id === id);
+    if (idx !== -1) data.transactions[idx] = txObj;
+  } else {
+    data.transactions.unshift(txObj);
+  }
+  saveUserData(data);
+  closeTxModal();
+  renderRoute();
+}
+
+function deleteTransaction(id) {
+  if (!confirm('Осы операцияны жоюға сенімдісіз бе?')) return;
+  const data = getUserData();
+  data.transactions = data.transactions.filter(t => t.id !== id);
+  saveUserData(data);
+  renderRoute();
+}
+
+// ==================== ROUTE RENDERERS ====================
+function destroyCharts() {
+  Object.values(charts).forEach(c => c && c.destroy());
+  charts = {};
+}
+
+function renderRoute() {
+  destroyCharts();
+  const alerts = getSmartAlerts();
+  const main = document.getElementById('main-content');
+
+  if (currentRoute === 'dashboard') renderDashboard(main, alerts);
+  else if (currentRoute === 'budgets') renderBudgets(main, alerts);
+  else if (currentRoute === 'incomes') renderTxListPage(main, 'income');
+  else if (currentRoute === 'expenses') renderTxListPage(main, 'expense');
+  else if (currentRoute === 'history') renderHistory(main);
+  else if (currentRoute === 'annual') renderAnnual(main);
+  else if (currentRoute === 'food') renderFoodBudget(main);
+  else if (currentRoute === 'goals') renderGoals(main);
+  else if (currentRoute === 'ai') renderAI(main);
+  else if (currentRoute === 'notifications') renderNotifications(main, alerts);
+  else if (currentRoute === 'reports') renderReports(main);
+  else if (currentRoute === 'profile') renderProfile(main);
+}
+
+function renderDashboard(main, alerts) {
+  const s = computeStats(activeMonth);
+  const diffText = s.prevExp > 0
+    ? `${s.mExp >= s.prevExp ? '+' : ''}${Math.round(((s.mExp - s.prevExp) / s.prevExp) * 100)}% өткен аймен салыстырғанда`
+    : 'Өткен айдағы деректер жоқ';
+
+  const healthScore = s.mInc > 0 ? Math.max(10, Math.min(100, Math.round(((s.mInc - s.mExp) / s.mInc) * 100 + 50))) : 50;
+
+  main.innerHTML = `
+    ${alerts.length ? `<div class="space-y-2">${alerts.map(a => `<div class="p-3.5 rounded-2xl text-xs sm:text-sm font-medium ${a.level === 'danger' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'}">${a.text}</div>`).join('')}</div>` : ''}
+
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="glass rounded-3xl p-5 shadow-sm">
+        <div class="text-xs text-slate-500 font-semibold">Жалпы баланс</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-navy dark:text-white mt-1">${fmt(s.balance)}</div>
+        <div class="text-[11px] text-skytech mt-1">Барлық кіріс − шығыс − жинақ</div>
+      </div>
+      <div class="glass rounded-3xl p-5 shadow-sm">
+        <div class="text-xs text-slate-500 font-semibold">Айлық кіріс (${activeMonth})</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-emeraldgrowth mt-1">${fmt(s.mInc)}</div>
+        <div class="text-[11px] text-slate-400 mt-1">Таңдалған айдағы табыс</div>
+      </div>
+      <div class="glass rounded-3xl p-5 shadow-sm">
+        <div class="text-xs text-slate-500 font-semibold">Айлық шығыс</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-rose-500 mt-1">${fmt(s.mExp)}</div>
+        <div class="text-[11px] text-slate-400 mt-1">${diffText}</div>
+      </div>
+      <div class="glass rounded-3xl p-5 shadow-sm">
+        <div class="text-xs text-slate-500 font-semibold">Қалған бюджет</div>
+        <div class="text-2xl sm:text-3xl font-extrabold ${s.remainingBudget < 0 ? 'text-rose-500' : 'text-skytech'} mt-1">${fmt(s.remainingBudget)}</div>
+        <div class="text-[11px] text-slate-400 mt-1">${s.totalBudget > 0 ? 'Жоспарлы бюджет: ' + fmt(s.totalBudget) : 'Бюджет шегі қойылмаған'}</div>
+      </div>
+      <div class="glass rounded-3xl p-5 shadow-sm">
+        <div class="text-xs text-slate-500 font-semibold">Жинақ қоры</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-indigo-500 mt-1">${fmt(s.totalSaved)}</div>
+        <div class="text-[11px] text-slate-400 mt-1">${s.data.goals.length} белсенді мақсат</div>
+      </div>
+      <div class="glass rounded-3xl p-5 shadow-sm">
+        <div class="text-xs text-slate-500 font-semibold">Тамақ шығындары</div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-amber-500 mt-1">${fmt(s.mFood)}</div>
+        <div class="text-[11px] text-slate-400 mt-1">Азық-түлік және кафе</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 glass rounded-3xl p-5 shadow-sm">
+        <h3 class="font-bold text-base mb-3">Кіріс пен шығыс динамикасы (${activeMonth.slice(0,4)})</h3>
+        <div class="h-64"><canvas id="chart-inc-exp"></canvas></div>
+      </div>
+      <div class="glass rounded-3xl p-5 shadow-sm">
+        <h3 class="font-bold text-base mb-3">Шығын санаттары (${activeMonth})</h3>
+        <div class="h-64"><canvas id="chart-cats"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 glass rounded-3xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-base">Соңғы операциялар</h3>
+          <button onclick="navigate('history')" class="text-xs text-skytech font-semibold hover:underline">Барлығы →</button>
+        </div>
+        ${s.monthTxs.length === 0 ? '<p class="text-sm text-slate-400 py-6 text-center">Бұл айда әлі операциялар жоқ. Жоғарыдағы «+ Кіріс» немесе «- Шығын» батырмасын басыңыз.</p>' : `
+          <div class="divide-y divide-slate-200/70 dark:divide-slate-800">
+            ${s.monthTxs.slice(0, 6).map(t => `
+              <div class="py-2.5 flex items-center justify-between gap-2 text-sm">
+                <div>
+                  <div class="font-semibold">${t.category} ${t.merchant ? '· ' + t.merchant : ''}</div>
+                  <div class="text-xs text-slate-400">${t.date} ${t.note ? '— ' + t.note : ''}</div>
+                </div>
+                <div class="font-bold ${t.type === 'income' ? 'text-emeraldgrowth' : 'text-rose-500'}">
+                  ${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+
+      <div class="space-y-4">
+        <div class="glass rounded-3xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">Қаржылық денсаулық (шартты)</h3>
+            <span class="font-extrabold text-emeraldgrowth">${healthScore}/100</span>
+          </div>
+          <div class="w-full bg-slate-200 dark:bg-slate-800 h-2.5 rounded-full mt-2 overflow-hidden">
+            <div class="bg-gradient-to-r from-skytech to-emeraldgrowth h-full" style="width:${healthScore}%"></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2">Бұл көрсеткіш кіріс пен шығыс арақатынасына негізделген шартты бағалау.</p>
+        </div>
+
+        <div class="glass rounded-3xl p-5 shadow-sm border-l-4 border-emeraldgrowth">
+          <h3 class="font-bold text-sm flex items-center gap-1.5">🤖 ЖИ көмекшісінің кеңесі</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+            ${s.mExp === 0
+              ? 'Шығындарыңызды жүйелі тіркеуді бастаңыз — сонда мен үнемдеу нүктелерін дәл анықтап беремін.'
+              : `Осы айда жалпы ${fmt(s.mExp)} жұмсалды, оның ішінде тамаққа ${fmt(s.mFood)} (${s.mExp > 0 ? Math.round((s.mFood / s.mExp) * 100) : 0}%). Санаттар бойынша айлық лимит орнату арқылы артық шығынды 15%-ға дейін азайтуға болады.`}
+          </p>
+          <button onclick="navigate('ai')" class="mt-3 text-xs font-bold text-skytech hover:underline">SmartBalance AI ашу →</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Render Charts
+  const year = activeMonth.slice(0, 4);
+  const incArr = Array(12).fill(0);
+  const expArr = Array(12).fill(0);
+  s.txs.filter(t => t.date.startsWith(year)).forEach(t => {
+    const mIdx = Number(t.date.slice(5, 7)) - 1;
+    if (t.type === 'income') incArr[mIdx] += Number(t.amount);
+    else expArr[mIdx] += Number(t.amount);
+  });
+
+  charts.incExp = new Chart(document.getElementById('chart-inc-exp'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS_KK.map(m => m.slice(0, 3)),
+      datasets: [
+        { label: 'Кіріс', data: incArr, backgroundColor: '#10B981', borderRadius: 6 },
+        { label: 'Шығыс', data: expArr, backgroundColor: '#0EA5E9', borderRadius: 6 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  const catTotals = {};
+  s.monthTxs.filter(t => t.type === 'expense').forEach(t => {
+    catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount);
+  });
+  const catLabels = Object.keys(catTotals);
+  charts.cats = new Chart(document.getElementById('chart-cats'), {
+    type: 'doughnut',
+    data: {
+      labels: catLabels.length ? catLabels : ['Дерек жоқ'],
+      datasets: [{
+        data: catLabels.length ? Object.values(catTotals) : [1],
+        backgroundColor: catLabels.length ? ['#0EA5E9', '#10B981', '#F59E0B', '#6366F1', '#EC4899', '#14B8A6', '#F43F5E'] : ['#CBD5E1']
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+}
+
+function renderBudgets(main, alerts) {
+  const s = computeStats(activeMonth);
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-bold">Айлық бюджет жоспарлау (${activeMonth})</h2>
+          <p class="text-xs text-slate-500">Әр санатқа лимит қойыңыз. 80% және 100% асқанда жүйе автоматты ескертеді.</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="new-cat-name" type="text" placeholder="Жаңа шығын санаты" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm" />
+          <button onclick="addCustomCategory('expense')" class="px-4 py-1.5 rounded-xl bg-navy text-white text-xs font-semibold">+ Санат</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${s.data.expenseCategories.map(cat => {
+          const limit = Number(s.mBudgets[cat] || 0);
+          const spent = s.monthTxs.filter(t => t.type === 'expense' && t.category === cat).reduce((a, b) => a + Number(b.amount), 0);
+          const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+          const barColor = pct >= 100 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-500' : 'bg-emeraldgrowth');
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-sm">${cat}</span>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" value="${limit || ''}" placeholder="Лимит ₸" onchange="setCategoryBudget('${cat}', this.value)" class="w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs text-right font-semibold" />
+                </div>
+              </div>
+              <div class="mt-2 flex justify-between text-xs text-slate-500">
+                <span>Жұмсалды: <b>${fmt(spent)}</b></span>
+                <span>Қалды: <b>${limit > 0 ? fmt(limit - spent) : '—'}</b> (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full mt-2 overflow-hidden">
+                <div class="${barColor} h-full" style="width:${Math.min(100, pct)}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function setCategoryBudget(cat, val) {
+  const data = getUserData();
+  if (!data.budgets[activeMonth]) data.budgets[activeMonth] = {};
+  data.budgets[activeMonth][cat] = Number(val || 0);
+  saveUserData(data);
+  renderRoute();
+}
+
+function addCustomCategory(type) {
+  const inp = document.getElementById('new-cat-name');
+  const val = inp.value.trim();
+  if (!val) return;
+  const data = getUserData();
+  const arr = type === 'income' ? data.incomeCategories : data.expenseCategories;
+  if (!arr.includes(val)) arr.push(val);
+  saveUserData(data);
+  renderRoute();
+}
+
+function renderTxListPage(main, type) {
+  const s = computeStats(activeMonth);
+  const list = s.monthTxs.filter(t => t.type === type);
+  const total = list.reduce((a, b) => a + Number(b.amount), 0);
+
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 class="text-lg font-bold">${type === 'income' ? 'Кірістер' : 'Шығындар'} (${activeMonth})</h2>
+          <p class="text-sm text-slate-500">Жалпы сомасы: <b class="${type === 'income' ? 'text-emeraldgrowth' : 'text-rose-500'}">${fmt(total)}</b></p>
+        </div>
+        <div class="flex gap-2">
+          <input id="new-cat-name" type="text" placeholder="Жаңа санат атауы" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm" />
+          <button onclick="addCustomCategory('${type}')" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">+ Санат</button>
+          <button onclick="openTxModal('${type}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-navy to-skytech text-white text-xs font-bold">
+            ${type === 'income' ? '+ Кіріс қосу' : '+ Шығын қосу'}
+          </button>
+        </div>
+      </div>
+
+      ${list.length === 0 ? '<p class="text-center text-sm text-slate-400 py-8">Таңдалған айда жазбалар жоқ.</p>' : `
+        <div class="space-y-2.5">
+          ${list.map(t => `
+            <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-sm">${t.category} ${t.merchant ? '· ' + t.merchant : ''}</div>
+                <div class="text-xs text-slate-400">${t.date} · ${t.method || t.recurring || ''} ${t.note ? '· ' + t.note : ''}</div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="font-extrabold ${type === 'income' ? 'text-emeraldgrowth' : 'text-rose-500'}">${fmt(t.amount)}</span>
+                <button onclick="openTxModal('${t.type}', '${t.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">✏️</button>
+                <button onclick="deleteTransaction('${t.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-500">🗑️</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function renderHistory(main) {
+  const data = getUserData();
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold">Барлық операциялар тарихы (${data.transactions.length})</h2>
+        <div class="flex gap-2">
+          <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-emeraldgrowth text-white text-xs font-bold">CSV жүктеу</button>
+          <button onclick="exportExcel()" class="px-3.5 py-2 rounded-xl bg-skytech text-white text-xs font-bold">Excel жүктеу</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <input id="hist-search" oninput="filterHistoryTable()" type="text" placeholder="Іздеу (сипаттама, дүкен, санат)..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+        <select id="hist-type" onchange="filterHistoryTable()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+          <option value="all">Барлық түрлері</option>
+          <option value="income">Тек кірістер</option>
+          <option value="expense">Тек шығындар</option>
+        </select>
+        <input id="hist-date" onchange="filterHistoryTable()" type="date" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <tr>
+              <th class="py-2.5 px-2">Күні</th>
+              <th class="py-2.5 px-2">Түрі</th>
+              <th class="py-2.5 px-2">Санаты</th>
+              <th class="py-2.5 px-2">Сомасы</th>
+              <th class="py-2.5 px-2">Сипаттамасы</th>
+              <th class="py-2.5 px-2">Төлем әдісі</th>
+              <th class="py-2.5 px-2 text-right">Әрекет</th>
+            </tr>
+          </thead>
+          <tbody id="hist-tbody" class="divide-y divide-slate-200/60 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  filterHistoryTable();
+}
+
+function filterHistoryTable() {
+  const data = getUserData();
+  const q = (document.getElementById('hist-search')?.value || '').toLowerCase();
+  const tp = document.getElementById('hist-type')?.value || 'all';
+  const dt = document.getElementById('hist-date')?.value || '';
+
+  const filtered = data.transactions.filter(t => {
+    if (tp !== 'all' && t.type !== tp) return false;
+    if (dt && t.date !== dt) return false;
+    if (q && !`${t.category} ${t.note} ${t.merchant}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('hist-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = filtered.length === 0
+    ? '<tr><td colspan="7" class="text-center py-6 text-slate-400">Операциялар табылмады.</td></tr>'
+    : filtered.map(t => `
+      <tr>
+        <td class="py-2.5 px-2 whitespace-nowrap">${t.date}</td>
+        <td class="py-2.5 px-2">${t.type === 'income' ? '<span class="text-emeraldgrowth font-semibold">Кіріс</span>' : '<span class="text-rose-500 font-semibold">Шығын</span>'}</td>
+        <td class="py-2.5 px-2 font-medium">${t.category}</td>
+        <td class="py-2.5 px-2 font-bold whitespace-nowrap">${fmt(t.amount)}</td>
+        <td class="py-2.5 px-2 text-xs text-slate-500">${t.merchant ? t.merchant + ' — ' : ''}${t.note || '—'}</td>
+        <td class="py-2.5 px-2 text-xs">${t.method || '—'}</td>
+        <td class="py-2.5 px-2 text-right whitespace-nowrap">
+          <button onclick="openTxModal('${t.type}', '${t.id}')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-xs">✏️</button>
+          <button onclick="deleteTransaction('${t.id}')" class="px-2 py-1 rounded bg-rose-500/10 text-rose-500 text-xs">🗑️</button>
+        </td>
+      </tr>
+    `).join('');
+}
+
+function renderAnnual(main) {
+  const data = getUserData();
+  const year = activeMonth.slice(0, 4);
+  const foodCats = ['Азық-түлік', 'Кафе және мейрамхана'];
+
+  let yearInc = 0, yearExp = 0, yearFood = 0;
+  let maxMonth = { name: '—', val: 0 }, minMonth = { name: '—', val: Infinity };
+
+  const cards = MONTHS_KK.map((mName, idx) => {
+    const mKey = `${year}-${String(idx + 1).padStart(2, '0')}`;
+    const mTxs = data.transactions.filter(t => t.date.startsWith(mKey));
+    const inc = mTxs.filter(t => t.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
+    const exp = mTxs.filter(t => t.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
+    const food = mTxs.filter(t => t.type === 'expense' && foodCats.includes(t.category)).reduce((a, b) => a + Number(b.amount), 0);
+
+    yearInc += inc; yearExp += exp; yearFood += food;
+    if (exp > maxMonth.val) maxMonth = { name: mName, val: exp };
+    if (exp > 0 && exp < minMonth.val) minMonth = { name: mName, val: exp };
+
+    const catMap = {};
+    mTxs.filter(t => t.type === 'expense').forEach(t => catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount));
+    const topCat = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0]?.[0] || '—';
+
+    return `
+      <div onclick="activeMonth='${mKey}'; document.getElementById('active-month').value='${mKey}'; navigate('dashboard');" class="cursor-pointer glass rounded-2xl p-4 hover:ring-2 hover:ring-skytech transition">
+        <div class="flex justify-between items-center font-bold text-sm text-navy dark:text-white">
+          <span>${idx + 1}. ${mName}</span>
+          <span class="text-xs text-skytech">Ашу →</span>
+        </div>
+        <div class="mt-2 space-y-1 text-xs">
+          <div class="flex justify-between"><span class="text-slate-500">Кіріс:</span><span class="text-emeraldgrowth font-bold">${fmt(inc)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Шығыс:</span><span class="text-rose-500 font-bold">${fmt(exp)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Айырма:</span><span class="font-bold">${fmt(inc - exp)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Тамақ:</span><span>${fmt(food)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Топ санат:</span><span class="truncate max-w-[110px]">${topCat}</span></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold">12 айлық қаржылық есеп (${year} жыл)</h2>
+        <select onchange="activeMonth=this.value+'-${activeMonth.slice(5,7)}'; renderRoute();" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm font-bold">
+          ${[2024, 2025, 2026, 2027].map(y => `<option value="${y}" ${String(y) === year ? 'selected' : ''}>${y} жыл</option>`).join('')}
+        </select>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-xs">
+        <div class="p-3.5 rounded-2xl bg-emeraldgrowth/10"><div class="text-slate-500">Жылдық кіріс</div><div class="text-base font-extrabold text-emeraldgrowth mt-1">${fmt(yearInc)}</div></div>
+        <div class="p-3.5 rounded-2xl bg-rose-500/10"><div class="text-slate-500">Жылдық шығыс</div><div class="text-base font-extrabold text-rose-500 mt-1">${fmt(yearExp)}</div></div>
+        <div class="p-3.5 rounded-2xl bg-skytech/10"><div class="text-slate-500">Жылдық нәтиже</div><div class="text-base font-extrabold text-skytech mt-1">${fmt(yearInc - yearExp)}</div></div>
+        <div class="p-3.5 rounded-2xl bg-amber-500/10"><div class="text-slate-500">Жылдық тамақ</div><div class="text-base font-extrabold text-amber-600 mt-1">${fmt(yearFood)}</div></div>
+      </div>
+      <div class="text-xs text-slate-500 mb-5 flex flex-wrap gap-4">
+        <span>Ең көп шығын: <b>${maxMonth.name} (${fmt(maxMonth.val)})</b></span>
+        <span>Ең аз шығын: <b>${minMonth.val === Infinity ? '—' : minMonth.name + ' (' + fmt(minMonth.val) + ')'}</b></span>
+        <span>Орташа айлық шығыс: <b>${fmt(yearExp / 12)}</b></span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${cards}</div>
+    </div>
+  `;
+}
+
+function renderFoodBudget(main) {
+  const s = computeStats(activeMonth);
+  const foodLimit = Number(s.mBudgets['Азық-түлік'] || 0);
+  const foodTxs = s.monthTxs.filter(t => t.type === 'expense' && ['Азық-түлік', 'Кафе және мейрамхана'].includes(t.category));
+  const dailyAvg = s.mFood / 30;
+  const weeklyAvg = s.mFood / 4.3;
+  const share = s.mExp > 0 ? Math.round((s.mFood / s.mExp) * 100) : 0;
+  const prevDiff = s.prevFood > 0 ? Math.round(((s.mFood - s.prevFood) / s.prevFood) * 100) : null;
+
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold">Тамақ бюджеті (${activeMonth})</h2>
+          <p class="text-xs text-slate-500">Тек азық-түлік пен тамақтануға жұмсалатын қаржыны бақылау және талдау.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="number" value="${foodLimit || ''}" placeholder="Айлық тамақ лимиті ₸" onchange="setCategoryBudget('Азық-түлік', this.value)" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold" />
+          <button onclick="openTxModal('expense')" class="px-4 py-2 rounded-xl bg-emeraldgrowth text-white text-xs font-bold">+ Тамақ шығыны</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="p-4 rounded-2xl bg-amber-500/10"><div class="text-xs text-slate-500">Айлық тамақ</div><div class="text-xl font-extrabold text-amber-600 mt-1">${fmt(s.mFood)}</div></div>
+        <div class="p-4 rounded-2xl bg-skytech/10"><div class="text-xs text-slate-500">Апталық орташа</div><div class="text-xl font-extrabold text-skytech mt-1">${fmt(weeklyAvg)}</div></div>
+        <div class="p-4 rounded-2xl bg-indigo-500/10"><div class="text-xs text-slate-500">Күндік орташа</div><div class="text-xl font-extrabold text-indigo-500 mt-1">${fmt(dailyAvg)}</div></div>
+        <div class="p-4 rounded-2xl bg-emeraldgrowth/10"><div class="text-xs text-slate-500">Қалған лимит</div><div class="text-xl font-extrabold text-emeraldgrowth mt-1">${foodLimit > 0 ? fmt(foodLimit - s.mFood) : '—'}</div></div>
+        <div class="p-4 rounded-2xl bg-slate-500/10"><div class="text-xs text-slate-500">Жалпы шығын үлесі</div><div class="text-xl font-extrabold mt-1">${share}%</div></div>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-emeraldgrowth/10 border border-emeraldgrowth/25 text-xs sm:text-sm">
+        <b>🤖 SmartBalance AI талдауы:</b> Осы айда тамаққа <b>${fmt(s.mFood)}</b> жұмсадыңыз.
+        ${prevDiff !== null ? `Өткен аймен салыстырғанда ${prevDiff >= 0 ? prevDiff + '%-ға көп' : Math.abs(prevDiff) + '%-ға аз'}.` : 'Өткен айдағы деректер жеткіліксіз.'}
+        Сатып алуды алдын ала жоспарлау арқылы бюджетті тиімді сақтауға болады.
+      </div>
+
+      <div>
+        <h3 class="font-bold text-sm mb-2">Тамақ бойынша операциялар (${foodTxs.length})</h3>
+        ${foodTxs.length === 0 ? '<p class="text-xs text-slate-400">Бұл айда тамақ шығындары тіркелмеген.</p>' : `
+          <div class="divide-y divide-slate-200 dark:divide-slate-800">
+            ${foodTxs.map(t => `<div class="py-2.5 flex justify-between text-sm"><span>${t.date} · <b>${t.category}</b> ${t.merchant ? '(' + t.merchant + ')' : ''}</span><span class="font-bold text-rose-500">${fmt(t.amount)}</span></div>`).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function renderGoals(main) {
+  const data = getUserData();
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-6 space-y-5">
+      <h2 class="text-lg font-bold">Менің жинақ мақсаттарым</h2>
+      <form onsubmit="addGoal(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <input id="goal-title" type="text" required placeholder="Мақсат (мысалы: Ноутбук)" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+        <input id="goal-target" type="number" min="1000" required placeholder="Қажетті сома ₸" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+        <input id="goal-deadline" type="date" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+        <button type="submit" class="rounded-xl bg-emeraldgrowth text-white font-bold text-sm py-2">+ Мақсат қосу</button>
+      </form>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${data.goals.length === 0 ? '<p class="text-sm text-slate-400 col-span-2 text-center py-6">Әзірге жинақ мақсаттары жоқ.</p>' : data.goals.map(g => {
+          const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+          const rem = Math.max(0, g.target - g.saved);
+          const monthsLeft = Math.max(1, Math.ceil((new Date(g.deadline) - new Date()) / (1000 * 60 * 60 * 24 * 30)));
+          const perMonth = Math.ceil(rem / monthsLeft);
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
+              <div class="flex justify-between font-bold"><span>🎯 ${g.title}</span><span>${pct}%</span></div>
+              <div class="text-xs text-slate-500">Жиналды: <b>${fmt(g.saved)}</b> / ${fmt(g.target)} · Мерзімі: ${g.deadline}</div>
+              <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div class="bg-emeraldgrowth h-full" style="width:${pct}%"></div></div>
+              <div class="text-xs text-skytech">🤖 ЖИ есебі: Мақсатқа жету үшін ай сайын шамамен <b>${fmt(perMonth)}</b> жинау ұсынылады.</div>
+              <div class="flex gap-2 pt-1">
+                <input id="add-g-${g.id}" type="number" placeholder="Сома қосу ₸" class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs" />
+                <button onclick="contributeGoal('${g.id}')" class="px-3 py-1 rounded-lg bg-navy text-white text-xs font-semibold">Аудару</button>
+                <button onclick="deleteGoal('${g.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-500 text-xs">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function addGoal(e) {
+  e.preventDefault();
+  const data = getUserData();
+  data.goals.push({
+    id: 'g_' + Date.now(),
+    title: document.getElementById('goal-title').value.trim(),
+    target: Number(document.getElementById('goal-target').value),
+    saved: 0,
+    deadline: document.getElementById('goal-deadline').value
+  });
+  saveUserData(data);
+  renderRoute();
+}
+function contributeGoal(id) {
+  const val = Number(document.getElementById('add-g-' + id).value || 0);
+  if (val <= 0) return;
+  const data = getUserData();
+  const g = data.goals.find(x => x.id === id);
+  if (g) g.saved += val;
+  saveUserData(data);
+  renderRoute();
+}
+function deleteGoal(id) {
+  const data = getUserData();
+  data.goals = data.goals.filter(x => x.id !== id);
+  saveUserData(data);
+  renderRoute();
+}
+
+// ==================== SMARTBALANCE AI ASSISTANT ====================
+function renderAI(main) {
+  const data = getUserData();
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-5 flex flex-col h-[72vh]">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h2 class="font-bold text-base">🤖 SmartBalance AI Assistant</h2>
+          <p class="text-xs text-slate-500">Нақты деректеріңізге сүйеніп жауап береді · Чек тану · Шығын енгізу</p>
+        </div>
+        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-skytech/15 text-skytech text-xs font-bold">
+          📷 Чек жүктеу
+          <input type="file" accept="image/*" onchange="handleReceiptUpload(event)" class="hidden" />
+        </label>
+      </div>
+
+      <div id="ai-messages" class="flex-1 overflow-y-auto py-4 space-y-3">
+        ${data.aiHistory.map(m => `
+          <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === 'user' ? 'bg-navy text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100'}">
+              ${m.text}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 pb-2">
+        <button onclick="askQuickAI('Осы айда тамаққа қанша ақша жұмсадым?')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800">Тамақ шығыны?</button>
+        <button onclick="askQuickAI('Қай санатқа ең көп ақша жұмсаймын?')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800">Ең көп шығын санаты?</button>
+        <button onclick="askQuickAI('Осы айда қанша ақша үнемдедім?')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800">Қанша үнемдедім?</button>
+        <button onclick="askQuickAI('Келесі айдың шығынын болжа')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800">Келесі ай болжамы</button>
+      </div>
+
+      <form onsubmit="sendAIMessage(event)" class="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <input id="ai-input" type="text" required placeholder="Сұрақ қойыңыз немесе: Бүгін дүкенге 8500 теңге жұмсадым..." class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm" />
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-navy to-emeraldgrowth text-white font-bold text-sm">Жіберу</button>
+      </form>
+    </div>
+  `;
+  const box = document.getElementById('ai-messages');
+  box.scrollTop = box.scrollHeight;
+}
+
+function askQuickAI(q) {
+  document.getElementById('ai-input').value = q;
+  sendAIMessage(new Event('submit'));
+}
+
+function sendAIMessage(e) {
+  e.preventDefault();
+  const inp = document.getElementById('ai-input');
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = '';
+
+  const s = computeStats(activeMonth);
+  const data = s.data;
+  data.aiHistory.push({ role: 'user', text: q });
+
+  let reply = '';
+  const numMatch = q.match(/(\d[\d\s]*)\s*(теңге|тг|₸)/i);
+  if (numMatch && /жұмсадым|алдым|төледім|дүкен|кафе|тамақ|көлік/i.test(q)) {
+    const amount = Number(numMatch[1].replace(/\s+/g, ''));
+    let cat = 'Басқа шығындар';
+    if (/дүкен|азық|тамақ|нан|сүт/i.test(q)) cat = 'Азық-түлік';
+    else if (/кафе|мейрамхана|кофе/i.test(q)) cat = 'Кафе және мейрамхана';
+    else if (/такси|автобус|көлік|бензин/i.test(q)) cat = 'Көлік';
+
+    const today = new Date().toISOString().slice(0, 10);
+    reply = `Мен мына шығынды анықтадым: <b>${fmt(amount)}</b> · Санат: <b>${cat}</b> · Күні: <b>${today}</b>.<br/>
+    <button onclick="confirmAIExpense(${amount}, '${cat}', '${today}', '${q.replace(/'/g, '')}')" class="mt-2 px-3 py-1.5 rounded-xl bg-emeraldgrowth text-white text-xs font-bold">✅ Растау және тіркеу</button>`;
+  } else if (/тамақ|азық/i.test(q)) {
+    reply = `<b>${activeMonth}</b> айында тамақ пен азық-түлікке нақты <b>${fmt(s.mFood)}</b> жұмсадыңыз. Бұл жалпы айлық шығындарыңыздың (${fmt(s.mExp)}) ${s.mExp > 0 ? Math.round((s.mFood / s.mExp) * 100) : 0}%-ын құрайды.`;
+  } else if (/ең көп|санат/i.test(q)) {
+    const catMap = {};
+    s.monthTxs.filter(t => t.type === 'expense').forEach(t => catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount));
+    const top = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0];
+    reply = top
+      ? `<b>${activeMonth}</b> айында ең көп шығын <b>«${top[0]}»</b> санатына кетті: <b>${fmt(top[1])}</b>.`
+      : 'Бұл айда әлі шығындар тіркелмеген.';
+  } else if (/үнемдедім|қалды/i.test(q)) {
+    reply = `<b>${activeMonth}</b> айындағы кіріс: <b>${fmt(s.mInc)}</b>, шығыс: <b>${fmt(s.mExp)}</b>. Таза үнемделген сома: <b>${fmt(s.mInc - s.mExp)}</b>.`;
+  } else if (/болжа/i.test(q)) {
+    reply = `<i>[Болжам — нақты көрсеткіштерден бөлек]</i>: Ағымдағы айдағы нақты шығыныңыз (${fmt(s.mExp)}) негізінде келесі айдағы ықтимал шығын шамамен <b>${fmt(s.mExp * 1.03)}</b> деңгейінде болуы мүмкін.`;
+  } else {
+    reply = `Сіздің <b>${activeMonth}</b> айындағы нақты көрсеткіштеріңіз: Жалпы баланс — <b>${fmt(s.balance)}</b>, Айлық кіріс — <b>${fmt(s.mInc)}</b>, Айлық шығыс — <b>${fmt(s.mExp)}</b>, Тамақ шығыны — <b>${fmt(s.mFood)}</b>.`;
+  }
+
+  data.aiHistory.push({ role: 'ai', text: reply });
+  saveUserData(data);
+  renderAI(document.getElementById('main-content'));
+}
+
+function confirmAIExpense(amount, category, date, note) {
+  const data = getUserData();
+  data.transactions.unshift({
+    id: 'tx_' + Date.now(),
+    type: 'expense',
+    amount,
+    date,
+    category,
+    method: 'Банк картасы',
+    merchant: '',
+    note
+  });
+  data.aiHistory.push({ role: 'ai', text: `✅ Шығын сәтті тіркелді: <b>${fmt(amount)}</b> (${category}).` });
+  saveUserData(data);
+  renderRoute();
+}
+
+function handleReceiptUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const data = getUserData();
+  const today = new Date().toISOString().slice(0, 10);
+  data.aiHistory.push({ role: 'user', text: `📷 Чек жүктелді: ${file.name}` });
+  data.aiHistory.push({
+    role: 'ai',
+    text: `Чек суреті қабылданды (<b>${file.name}</b>). Танылған санат: <b>Азық-түлік</b>. Тіркеу үшін растаңыз немесе соманы нақтылаңыз:<br/>
+    <button onclick="openTxModal('expense')" class="mt-2 px-3 py-1.5 rounded-xl bg-skytech text-white text-xs font-bold">Соманы тексеріп сақтау</button>`
+  });
+  saveUserData(data);
+  renderRoute();
+}
+
+function renderNotifications(main, alerts) {
+  const data = getUserData();
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold">Хабарламалар орталығы</h2>
+        <label class="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" ${data.notificationsEnabled ? 'checked' : ''} onchange="toggleNotifSetting(this.checked)" />
+          Хабарламаларды қосу
+        </label>
+      </div>
+      ${alerts.length === 0
+        ? '<p class="text-sm text-slate-400 py-6 text-center">Қазіргі уақытта бюджет шегінен асу немесе шұғыл ескертулер жоқ.</p>'
+        : alerts.map(a => `<div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-sm">${a.text}</div>`).join('')}
+    </div>
+  `;
+}
+function toggleNotifSetting(val) {
+  const data = getUserData();
+  data.notificationsEnabled = val;
+  saveUserData(data);
+  renderRoute();
+}
+
+// ==================== REPORTS & EXPORT ====================
+function renderReports(main) {
+  const s = computeStats(activeMonth);
+  const catMap = {};
+  s.monthTxs.filter(t => t.type === 'expense').forEach(t => catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount));
+  const topCat = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0];
+
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold">Айлық қаржылық аналитика және экспорт (${activeMonth})</h2>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-navy text-white text-xs font-bold">PDF (Басып шығару)</button>
+          <button onclick="exportExcel()" class="px-3.5 py-2 rounded-xl bg-skytech text-white text-xs font-bold">Excel (.xls)</button>
+          <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-emeraldgrowth text-white text-xs font-bold">CSV</button>
+        </div>
+      </div>
+
+      <div class="p-5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-sm leading-relaxed">
+        <b>Айлық қорытынды (${activeMonth}):</b> Сіз <b>${fmt(s.mInc)}</b> табыс тауып, <b>${fmt(s.mExp)}</b> жұмсадыңыз. Қалған қаражат: <b>${fmt(s.mInc - s.mExp)}</b>.
+        ${topCat ? `Ең көп шығын болған санат — <b>${topCat[0]}</b> (${fmt(topCat[1])}).` : ''}
+        Азық-түлікке кеткен қаражат: <b>${fmt(s.mFood)}</b>.
+        ${s.prevFood > 0 ? `Өткен аймен салыстырғанда тамақ шығыны ${Math.round(((s.mFood - s.prevFood) / s.prevFood) * 100)}%-ға өзгерді.` : 'Өткен аймен салыстыру үшін ақпарат жеткіліксіз.'}
+      </div>
+    </div>
+  `;
+}
+
+function exportCSV() {
+  const data = getUserData();
+  const rows = [['Күні', 'Түрі', 'Санаты', 'Сомасы', 'Сипаттамасы', 'Төлем әдісі']];
+  data.transactions.forEach(t => rows.push([t.date, t.type === 'income' ? 'Кіріс' : 'Шығын', t.category, t.amount, t.note || '', t.method || '']));
+  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  downloadBlob(csv, 'SmartBalance_Operations.csv', 'text/csv;charset=utf-8;');
+}
+function exportExcel() {
+  const data = getUserData();
+  let table = '<table><tr><th>Күні</th><th>Түрі</th><th>Санаты</th><th>Сомасы</th><th>Сипаттамасы</th><th>Төлем әдісі</th></tr>';
+  data.transactions.forEach(t => {
+    table += `<tr><td>${t.date}</td><td>${t.type === 'income' ? 'Кіріс' : 'Шығын'}</td><td>${t.category}</td><td>${t.amount}</td><td>${t.note || ''}</td><td>${t.method || ''}</td></tr>`;
+  });
+  table += '</table>';
+  downloadBlob('﻿' + table, 'SmartBalance_Report.xls', 'application/vnd.ms-excel');
+}
+function downloadBlob(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+// ==================== PROFILE & ACCOUNT DELETION ====================
+function renderProfile(main) {
+  main.innerHTML = `
+    <div class="glass rounded-3xl p-6 max-w-xl space-y-5">
+      <h2 class="text-lg font-bold">Профиль және қауіпсіздік баптаулары</h2>
+      <form onsubmit="updateProfile(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Аты-жөні</label>
+          <input id="prof-name" type="text" value="${currentUser.name}" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Электрондық пошта</label>
+          <input type="email" value="${currentUser.email}" disabled class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 px-3.5 py-2.5 text-slate-400" />
+        </div>
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-bold">Профильді сақтау</button>
+      </form>
+
+      <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-3">
+        <button onclick="exportCSV()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Барлық деректерді экспорттау</button>
+        <button onclick="deleteAccount()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Аккаунтты және деректерді жою</button>
+      </div>
+    </div>
+  `;
+}
+
+function updateProfile(e) {
+  e.preventDefault();
+  const newName = document.getElementById('prof-name').value.trim();
+  if (!newName) return;
+  const users = getUsers();
+  users[currentUser.email].name = newName;
+  saveUsers(users);
+  currentUser.name = newName;
+  document.getElementById('sidebar-user-name').textContent = newName;
+  alert('Профиль сәтті жаңартылды!');
+}
+
+function deleteAccount() {
+  if (!confirm('Аккаунт пен барлық қаржылық деректерді толық жоюға сенімдісіз бе?')) return;
+  const users = getUsers();
+  delete users[currentUser.email];
+  saveUsers(users);
+  localStorage.removeItem(getUserDataKey(currentUser.email));
+  handleLogout();
+}
+
+// ==================== INIT ====================
+(function init() {
+  if (localStorage.getItem('sb_theme') === 'dark') {
+    document.documentElement.classList.add('dark');
+  }
+  const savedEmail = localStorage.getItem(DB_SESSION_KEY);
+  const users = getUsers();
+  if (savedEmail && users[savedEmail]) {
+    currentUser = users[savedEmail];
+    enterApp();
+  }
+})();
+</script>
+</body>
+</html>
